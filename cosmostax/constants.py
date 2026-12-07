@@ -1,0 +1,7 @@
+import math
+
+
+EPS = 1e-6
+PI = math.pi
+T2GYR = 0.977792221683525
+G = 4.30091727067736e-06
