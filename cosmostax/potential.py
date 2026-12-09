@@ -18,6 +18,8 @@ class PotentialBase:
 
     def __init__(self, center=None):
 
+        self.center = None
+
         if center is not None:
 
             center = jnp.asarray(center, dtype=float)
@@ -28,15 +30,15 @@ class PotentialBase:
             if not (is_offset or is_track):
                 raise ValueError(f"center must be a 3D vector or a 2D array of shape (N, 4), got {center.shape}")
 
+            if is_track:
+                time_column = center[:, 0]
+                traj_columns = center[:, 1:4]
+                self.center = (time_column, traj_columns)
+
+            else:
+                self.center = center
 
 
-        self.center = center
-
-
-
-
-
-      
 
 
     def __init_subclass__(cls, **kwargs):
@@ -95,12 +97,14 @@ class PotentialBase:
     def _center_at(self, t):
         if self.center is None:
             return jnp.zeros(3)
-        elif self.center.shape == (3,):
+        elif not isinstance(self.center, tuple):
             return self.center
-        else:                       ## center is a time-dependent array of shape (N, 4)
-            time_column = self.center.T[0]
-            pos_columns = self.center.T[1:4]
-            return jax.vmap(lambda f: jnp.interp(t, time_column, f))(pos_columns)
+        else:
+            i = jnp.clip(jnp.searchsorted(self.center[0], t, side="right"), 1, len(self.center[0]) - 1)
+            w = (t - self.center[0][i-1]) / (self.center[0][i] - self.center[0][i-1])
+            return (1 - w) * self.center[1][i-1] + w * self.center[1][i]
+
+
 
 
     def __call__(self, position, t=0.0):

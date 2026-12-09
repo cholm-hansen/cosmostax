@@ -55,8 +55,12 @@ def integrate_orbit(potential, w0, t, t0=0.0, dt=1e-4, return_traj=True):
         return_traj: If True, save the trajectory at each time step; otherwise, only return the position.
 
     Returns:
-        Either a (6,) array of the final position and velocity or and (N, 6) array of the full trajectory.
+        Either a (6,) array of the final position and velocity or and (N, 7) array of the full trajectory (time + 
+        phase space coordinates).
     """
+
+    if t == 0:
+        raise ValueError("Integration time t cannot be zero.")
 
     w0 = jnp.asarray(w0, dtype=float)
     acc0 = -jax.grad(potential)(w0[:3], t0)
